@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Loto 6/49</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:            #0f0f1a;
+      --card:          #1a1a2e;
+      --card2:         #16213e;
+      --accent:        #533483;
+      --text:          #e0e0e0;
+      --text-dim:      #7a7a9a;
+      --yellow-light:  #fff9c4;
+      --yellow:        #ffd700;
+      --orange:        #ff8c00;
+      --red-light:     #ffb3b3;
+      --red:           #e63946;
+      --red-dark:      #c1121f;
+      --green-light:   #b7f5ca;
+      --green:         #2dc653;
+      --green-dark:    #1a7a31;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    /* ── Header ─────────────────────────────── */
+    header {
+      text-align: center;
+      padding: 28px 0 18px;
+    }
+    header h1 {
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      font-weight: 900;
+      letter-spacing: 4px;
+      background: linear-gradient(135deg, var(--yellow), var(--orange));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    header p {
+      margin-top: 8px;
+      color: var(--text-dim);
+      font-size: 0.88rem;
+    }
+
+    /* ── Layout ──────────────────────────────── */
+    .container { max-width: 720px; margin: 0 auto; }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    .card-title {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      color: var(--text-dim);
+      margin-bottom: 14px;
+    }
+
+    /* ── Number Grid ─────────────────────────── */
+    #number-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+    .num-btn {
+      aspect-ratio: 1;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: clamp(0.65rem, 2vw, 0.85rem);
+      font-weight: 700;
+      background: var(--card2);
+      color: var(--text);
+      transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+      line-height: 1;
+    }
+    .num-btn:hover:not(:disabled) {
+      background: var(--accent);
+      transform: scale(1.12);
+    }
+    .num-btn.selected {
+      background: linear-gradient(135deg, var(--yellow), var(--orange));
+      color: #3a1f00;
+      transform: scale(1.08);
+      box-shadow: 0 0 14px rgba(255,215,0,.45);
+    }
+    .num-btn.matched {
+      background: linear-gradient(135deg, var(--green), var(--green-dark));
+      color: #fff;
+      box-shadow: 0 0 14px rgba(45,198,83,.45);
+    }
+    .num-btn:disabled:not(.selected):not(.matched) {
+      opacity: 0.28;
+      cursor: default;
+    }
+    .num-btn.selected:disabled { cursor: default; }
+
+    #selection-count {
+      text-align: center;
+      margin-top: 12px;
+      font-size: 0.8rem;
+      color: var(--text-dim);
+    }
+    #selection-count strong { color: var(--yellow); }
+
+    /* ── Ball Components ─────────────────────── */
+    .ball {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .ball-yellow {
+      background: radial-gradient(circle at 36% 32%, var(--yellow-light), var(--yellow) 48%, var(--orange));
+      color: #4a2800;
+      box-shadow: 0 4px 16px rgba(255,215,0,.35);
+    }
+    .ball-red {
+      background: radial-gradient(circle at 36% 32%, var(--red-light), var(--red) 48%, var(--red-dark));
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(230,57,70,.35);
+    }
+    .ball-green {
+      background: radial-gradient(circle at 36% 32%, var(--green-light), var(--green) 48%, var(--green-dark));
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(45,198,83,.35);
+    }
+    .ball-empty {
+      background: var(--card2);
+      border: 2px dashed rgba(255,255,255,.12);
+      color: rgba(255,255,255,.18);
+      font-size: 0.7rem;
+      font-weight: 400;
+    }
+
+    /* ── Selected-balls row ──────────────────── */
+    #selected-balls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      min-height: 60px;
+    }
+
+    /* ── Buttons ─────────────────────────────── */
+    #controls { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: transform 0.18s, box-shadow 0.18s, opacity 0.18s;
+    }
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 22px rgba(0,0,0,.35);
+    }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none !important; }
+
+    .btn-auto  { background: linear-gradient(135deg, #533483, #7b2d8b); color: #fff; }
+    .btn-draw  { background: linear-gradient(135deg, var(--red), var(--red-dark)); color: #fff; }
+    .btn-reset { background: var(--card2); color: var(--text-dim); border: 1px solid rgba(255,255,255,.1); }
+
+    /* ── Draw zone ───────────────────────────── */
+    #draw-zone {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      min-height: 68px;
+    }
+
+    .draw-ball {
+      opacity: 0;
+      transform: translateY(-50px) scale(0.4);
+      transition: opacity 0.45s cubic-bezier(.34,1.56,.64,1),
+                  transform 0.45s cubic-bezier(.34,1.56,.64,1),
+                  background 0.4s ease,
+                  box-shadow 0.4s ease;
+    }
+    .draw-ball.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* ── Result banner ───────────────────────── */
+    #result-banner {
+      border-radius: 14px;
+      padding: 22px 16px;
+      text-align: center;
+      margin-bottom: 14px;
+      display: none;
+    }
+    #result-banner.show { display: block; animation: fadeSlide .5s ease; }
+
+    #result-banner.win-0,
+    #result-banner.win-1 { background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); }
+    #result-banner.win-2 { background: rgba(83,52,131,.25);   border: 1px solid #7b2d8b; }
+    #result-banner.win-3 { background: rgba(255,140,0,.18);   border: 1px solid var(--orange); }
+    #result-banner.win-4 { background: rgba(255,215,0,.18);   border: 1px solid var(--yellow); }
+    #result-banner.win-5 { background: rgba(45,198,83,.18);   border: 1px solid var(--green); }
+    #result-banner.win-6 { background: rgba(255,215,0,.22);   border: 1px solid var(--yellow);
+                            box-shadow: 0 0 40px rgba(255,215,0,.25); }
+
+    #result-icon  { font-size: 2.6rem; margin-bottom: 6px; }
+    #result-title { font-size: 1.35rem; font-weight: 800; margin-bottom: 4px; }
+    #result-sub   { color: var(--text-dim); font-size: 0.85rem; }
+
+    /* ── History ─────────────────────────────── */
+    #history-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .h-item {
+      background: var(--card2);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .h-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .h-num { font-size: 0.7rem; color: var(--text-dim); }
+    .h-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 20px;
+    }
+    .h-balls { display: flex; gap: 5px; flex-wrap: wrap; }
+
+    .mini-ball {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* ── Animations ──────────────────────────── */
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes bounce {
+      0%, 100% { transform: scale(1) translateY(0); }
+      40%       { transform: scale(1.12) translateY(-10px); }
+      70%       { transform: scale(0.95) translateY(3px); }
+    }
+    .bouncing { animation: bounce 0.7s ease infinite; }
+
+    /* ── Responsive ──────────────────────────── */
+    @media (max-width: 420px) {
+      body { padding: 10px; }
+      .card { padding: 14px; }
+      .ball { width: 42px; height: 42px; font-size: 0.9rem; }
+      .mini-ball { width: 28px; height: 28px; font-size: 0.62rem; }
+      #number-grid { gap: 3px; }
+      .btn { min-width: 90px; font-size: 0.8rem; padding: 11px 10px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>LOTO 6/49</h1>
+    <p>Alege 6 numere sau generează automat, apoi apasă Extrage!</p>
+  </header>
+
+  <!-- Grid de numere -->
+  <div class="card">
+    <div class="card-title">Alege numerele tale</div>
+    <div id="number-grid"></div>
+    <div id="selection-count">Selectate: <strong id="count">0</strong> / 6</div>
+  </div>
+
+  <!-- Bilele selectate -->
+  <div class="card">
+    <div class="card-title">Numerele tale</div>
+    <div id="selected-balls"></div>
+  </div>
+
+  <!-- Butoane -->
+  <div class="card">
+    <div id="controls">
+      <button class="btn btn-auto"  id="btn-auto"  onclick="autoSelect()">🎲 Aleatoriu</button>
+      <button class="btn btn-draw"  id="btn-draw"  onclick="startDraw()" disabled>🎰 Extrage!</button>
+      <button class="btn btn-reset" id="btn-reset" onclick="resetAll()">↺ Reset</button>
+    </div>
+  </div>
+
+  <!-- Zona extragere -->
+  <div class="card" id="draw-card" style="display:none">
+    <div class="card-title">Extragere</div>
+    <div id="draw-zone"></div>
+  </div>
+
+  <!-- Banner rezultat -->
+  <div id="result-banner">
+    <div id="result-icon"></div>
+    <div id="result-title"></div>
+    <div id="result-sub"></div>
+  </div>
+
+  <!-- Istoric -->
+  <div class="card" id="history-card" style="display:none">
+    <div class="card-title">Ultimele extrageri</div>
+    <div id="history-list"></div>
+  </div>
+
+</div>
+<script>
+  /* ── State ─────────────────────────────────────────── */
+  let selected  = [];   // numerele alese de user
+  let drawn     = [];   // numerele extrase
+  let history   = [];   // ultimele 5 extrageri
+  let drawIndex = 0;    // contor extrageri
+  let isDrawing = false;
+
+  /* ── DOM refs ──────────────────────────────────────── */
+  const gridEl        = document.getElementById('number-grid');
+  const selBallsEl    = document.getElementById('selected-balls');
+  const countEl       = document.getElementById('count');
+  const btnDraw       = document.getElementById('btn-draw');
+  const btnAuto       = document.getElementById('btn-auto');
+  const btnReset      = document.getElementById('btn-reset');
+  const drawZoneEl    = document.getElementById('draw-zone');
+  const drawCardEl    = document.getElementById('draw-card');
+  const resultEl      = document.getElementById('result-banner');
+  const historyCardEl = document.getElementById('history-card');
+  const historyListEl = document.getElementById('history-list');
+
+  /* ── Helpers ───────────────────────────────────────── */
+  function generateRandom() {
+    const pool = Array.from({ length: 49 }, (_, i) => i + 1);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, 6).sort((a, b) => a - b);
+  }
+
+  /* ── User interactions ─────────────────────────────── */
+  function toggleNumber(n) {
+    if (isDrawing) return;
+    const idx = selected.indexOf(n);
+    if (idx > -1) {
+      selected.splice(idx, 1);
+    } else {
+      if (selected.length >= 6) return;
+      selected.push(n);
+    }
+    selected.sort((a, b) => a - b);
+    render();
+  }
+
+  function autoSelect() {
+    if (isDrawing) return;
+    selected = generateRandom();
+    render();
+  }
+
+  /* ── Draw sequence ─────────────────────────────────── */
+  function startDraw() {
+    if (selected.length < 6 || isDrawing) return;
+    isDrawing = true;
+    drawn = generateRandom();
+    drawIndex++;
+
+    // Prepare draw zone
+    drawCardEl.style.display = 'block';
+    drawZoneEl.innerHTML = '';
+    resultEl.className = '';
+    resultEl.style.display = 'none';
+    document.querySelectorAll('.num-btn').forEach(b => b.classList.remove('matched'));
+
+    // Lock controls
+    [btnDraw, btnAuto, btnReset].forEach(b => b.disabled = true);
+
+    // Create all draw balls hidden
+    drawn.forEach((n, i) => {
+      const ball = createBall(n, 'ball-red', 'draw-ball');
+      ball.id = `db${i}`;
+      drawZoneEl.appendChild(ball);
+    });
+
+    // Reveal one by one
+    drawn.forEach((n, i) => {
+      setTimeout(() => {
+        document.getElementById(`db${i}`).classList.add('visible');
+        if (i === drawn.length - 1) {
+          setTimeout(showResult, 500);
+        }
+      }, i * 620 + 180);
+    });
+  }
+
+  function showResult() {
+    const matches = selected.filter(n => drawn.includes(n));
+    const hits    = matches.length;
+
+    // Highlight matched numbers in grid
+    matches.forEach(n => {
+      const btn = document.getElementById(`n${n}`);
+      if (btn) btn.classList.add('matched');
+    });
+
+    // Turn matched draw-balls green
+    drawn.forEach((n, i) => {
+      if (matches.includes(n)) {
+        const ball = document.getElementById(`db${i}`);
+        if (ball) {
+          ball.classList.replace('ball-red', 'ball-green');
+        }
+      }
+    });
+
+    // Result data
+    const RESULTS = {
+      0: { icon: '😔', title: 'Nicio potrivire',        sub: 'Mai mult noroc la extragerea viitoare!',   cls: 'win-0' },
+      1: { icon: '😐', title: '1 număr nimerit',         sub: 'Aproape... dar nu chiar!',                  cls: 'win-1' },
+      2: { icon: '🎯', title: '2 numere nimerite',       sub: 'Categoria 5 — câștig mic garantat',         cls: 'win-2' },
+      3: { icon: '🎉', title: '3 numere nimerite',       sub: 'Categoria 4 — câștig garantat!',            cls: 'win-3' },
+      4: { icon: '🏆', title: '4 numere nimerite',       sub: 'Categoria 3 — câștig MARE!',                cls: 'win-4' },
+      5: { icon: '💎', title: '5 numere nimerite',       sub: 'Categoria 2 — câștig FOARTE MARE!',         cls: 'win-5' },
+      6: { icon: '🎊', title: 'JACKPOT! TOATE 6! 🎊',   sub: 'Categoria I — MARELE PREMIU! Felicitări!',  cls: 'win-6' },
+    };
+    const r = RESULTS[hits];
+    document.getElementById('result-icon').textContent  = r.icon;
+    document.getElementById('result-title').textContent = r.title;
+    document.getElementById('result-sub').textContent   = r.sub;
+    resultEl.className   = `show ${r.cls}`;
+    resultEl.style.display = '';
+
+    if (hits === 6) {
+      document.querySelectorAll('.draw-ball').forEach(b => b.classList.add('bouncing'));
+    }
+
+    // Save history
+    history.unshift({ num: drawIndex, drawnNums: [...drawn], userNums: [...selected], hits });
+    if (history.length > 5) history.pop();
+    renderHistory();
+
+    // Unlock controls (draw stays disabled until reset/new selection)
+    isDrawing = false;
+    btnAuto.disabled  = false;
+    btnReset.disabled = false;
+    btnDraw.disabled  = true;
+  }
+
+  /* ── Reset ─────────────────────────────────────────── */
+  function resetAll() {
+    if (isDrawing) return;
+    selected = [];
+    drawn    = [];
+    drawCardEl.style.display = 'none';
+    resultEl.className       = '';
+    resultEl.style.display   = 'none';
+    document.querySelectorAll('.num-btn').forEach(b => {
+      b.classList.remove('selected', 'matched');
+      b.disabled = false;
+    });
+    render();
+  }
+
+  /* ── Render ────────────────────────────────────────── */
+  function render() {
+    // Grid buttons
+    for (let i = 1; i <= 49; i++) {
+      const btn = document.getElementById(`n${i}`);
+      if (!btn) continue;
+      const isSel = selected.includes(i);
+      btn.classList.toggle('selected', isSel);
+      btn.disabled = !isSel && selected.length >= 6;
+    }
+
+    // Counter
+    countEl.textContent = selected.length;
+
+    // Selected balls row
+    selBallsEl.innerHTML = '';
+    for (let i = 0; i < 6; i++) {
+      if (selected[i] !== undefined) {
+        selBallsEl.appendChild(createBall(selected[i], 'ball-yellow'));
+      } else {
+        const b = document.createElement('div');
+        b.className = 'ball ball-empty';
+        b.textContent = i + 1;
+        selBallsEl.appendChild(b);
+      }
+    }
+
+    // Draw button state
+    btnDraw.disabled = selected.length < 6;
+  }
+
+  function renderHistory() {
+    if (history.length === 0) {
+      historyCardEl.style.display = 'none';
+      return;
+    }
+    historyCardEl.style.display = 'block';
+    historyListEl.innerHTML = '';
+
+    const BADGE_COLORS = {
+      0: ['#555','#33334a'],
+      1: ['#555','#33334a'],
+      2: ['#9b59b6','#2a1a3a'],
+      3: ['#ff8c00','#332000'],
+      4: ['#ffd700','#332a00'],
+      5: ['#2dc653','#0d2a18'],
+      6: ['#ffd700','#332a00'],
+    };
+
+    history.forEach(item => {
+      const [badgeColor, badgeBg] = BADGE_COLORS[item.hits];
+      const div = document.createElement('div');
+      div.className = 'h-item';
+
+      const meta = document.createElement('div');
+      meta.className = 'h-meta';
+      meta.innerHTML = `
+        <span class="h-num">Extragerea #${item.num}</span>
+        <span class="h-badge" style="background:${badgeBg};color:${badgeColor};border:1px solid ${badgeColor}55">
+          ${item.hits} nimerite
+        </span>`;
+
+      const balls = document.createElement('div');
+      balls.className = 'h-balls';
+      item.drawnNums.forEach(n => {
+        const isMatch = item.userNums.includes(n);
+        const b = document.createElement('div');
+        b.className = `mini-ball ${isMatch ? 'ball-green' : 'ball-red'}`;
+        b.textContent = n;
+        balls.appendChild(b);
+      });
+
+      div.appendChild(meta);
+      div.appendChild(balls);
+      historyListEl.appendChild(div);
+    });
+  }
+
+  /* ── Ball factory ──────────────────────────────────── */
+  function createBall(n, colorClass, ...extraClasses) {
+    const b = document.createElement('div');
+    b.className = ['ball', colorClass, ...extraClasses].join(' ');
+    b.textContent = n;
+    return b;
+  }
+
+  /* ── Init grid ─────────────────────────────────────── */
+  function initGrid() {
+    for (let i = 1; i <= 49; i++) {
+      const btn = document.createElement('button');
+      btn.className   = 'num-btn';
+      btn.id          = `n${i}`;
+      btn.textContent = i;
+      btn.onclick     = () => toggleNumber(i);
+      gridEl.appendChild(btn);
+    }
+  }
+
+  /* ── Boot ──────────────────────────────────────────── */
+  initGrid();
+  render();
+</script>
+</body>
+</html>
